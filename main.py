@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from fastapi import FastAPI, Path, Depends
 from fastapi.responses import JSONResponse
 
-from sqlmodel import Field, Session, SQLModel, create_engine, select
+from sqlmodel import Field, Session, SQLModel, create_engine, select, col
 
 app = FastAPI(
     title="Simple CRUD API w/ SQL",
@@ -83,6 +83,11 @@ class UpdateTask(BaseModel):
 Stage 1: Read from the database and implement the GET endpoints for reading tasks and a separate endpoint for reading a single task.
 '''
 
+'''
+EXTRA: Filtering with query parameters for retrieving tasks based on their completion status and title.
+'''
+
+
 @app.get(
     "/tasks",
     summary="Retrieve the list of tasks",
@@ -90,9 +95,19 @@ Stage 1: Read from the database and implement the GET endpoints for reading task
 )
 async def get_task(
     session: SessionDep,
+    done: Optional[bool] = None,
+    search: Optional[str] = None,
 ) -> list[Task]:
-    tasks = session.exec(select(Task)).all()
+    statement = select(Task)
 
+    if done is not None:
+        statement = statement.where(Task.done == done)
+
+    if search is not None:
+        statement =statement.where(col(Task.title).ilike(f"%{search}%"))
+
+    tasks = session.exec(statement).all()
+    
     return tasks
 
 @app.get(
@@ -101,8 +116,8 @@ async def get_task(
     description="Retrieve a specific task by its ID."
 )
 async def get_task(
-    id: int,
-    session: SessionDep
+    session: SessionDep,
+    id: int
 ) -> Task:
     task = session.exec(select(Task).where(Task.id == id)).first()
 
@@ -126,8 +141,8 @@ Stage 2: Implement the POST endpoint for creating a new task.
 )
 async def create_task(
     *, 
+    session: SessionDep,
     new_task: CreateTask,
-    session: SessionDep
 ) -> Task:
     title = new_task.title.strip() if new_task.title else None
 
@@ -158,9 +173,9 @@ Stage 3: Implement the PUT endpoint for updating an existing id's details or sta
     description="Update an existing task with the provided details."
 )
 async def update_task(
+    session: SessionDep,
     id: int, 
     updated_task: UpdateTask,
-    session: SessionDep
 ) -> Task:
     task = session.get(Task, id)
 
@@ -198,8 +213,8 @@ async def update_task(
     description="Delete a task by its ID."
 )
 async def delete_task(
-    id: int,
-    session: SessionDep
+    session: SessionDep,
+    id: int
 ):
     task = session.get(Task, id)
 

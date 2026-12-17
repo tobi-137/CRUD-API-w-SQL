@@ -50,12 +50,32 @@ curl http://localhost:8000/health
 
 ### `GET /tasks`
 
-Returns all tasks. 
+Returns all tasks. Optional query parameters filter the list (the part after `?` — filters, not addresses).
+
+| Query | Example | Effect |
+|-------|---------|--------|
+| `done` | `?done=true` | Only finished tasks |
+| `done` | `?done=false` | Only open tasks |
+| `search` | `?search=milk` | Title contains the word (case-insensitive) |
+
+Filters can be combined: `?done=false&search=book`
+
+**Response**
+
+```json
+[
+  { "id": 1, "title": "Buy groceries", "done": false },
+  { "id": 2, "title": "Walk the dog", "done": true },
+  { "id": 3, "title": "Read a book", "done": false }
+]
+```
 
 **Example**
 
 ```bash
 curl "http://localhost:8000/tasks"
+curl "http://localhost:8000/tasks?done=true"
+curl "http://localhost:8000/tasks?search=milk"
 ```
 
 ### `GET /tasks/:id`
@@ -170,5 +190,3 @@ curl -X DELETE http://localhost:8000/tasks/1
 ### SQL Query Observation
 
 Everything is still saved since the `.db` file is persistent and the queries run in the `sqlite3` terminal are instant.
-
-![alt text](image.png)
