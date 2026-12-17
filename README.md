@@ -1,19 +1,19 @@
 # Task API
 
-A simple FastAPI CRUD API for managing tasks.
+A simple FastAPI CRUD API w/ SQL for managing tasks.
 
 ## Getting started
 
 Install dependencies:
 
 ```bash
-npm install
+pip install "fastapi[standard]" sqlmodel
 ```
 
 Start the server:
 
 ```bash
-pip install "fastapi[standard]"
+fastapi dev
 ```
 
 The API runs at `http://localhost:8000`.
@@ -162,3 +162,5 @@ curl -X DELETE http://localhost:8000/tasks/1
 ### SQL Query Observation
 
 Everything is still saved since the `.db` file is persistent and the queries run in the `sqlite3` terminal are instant.
+
+![alt text](image.png)
