@@ -20,6 +20,14 @@ The API runs at `http://localhost:8000`.
 
 OpenAPI docs (Swagger UI) are at [http://localhost:8000/docs](http://localhost:8000/docs).
 
+Below is its corresponding seed table:
+
+| ID    | Title       | Done |
+|-------|-------------|--------|
+| 1 | `Eat breakfast` | false |
+| 2 | `Feed dawgs`    | false |
+| 3 | `Game all day`  | false |
+
 ## Endpoints
 
 ### `GET /health`
