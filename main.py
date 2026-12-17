@@ -8,8 +8,9 @@ from sqlmodel import Field, Session, SQLModel, create_engine, select
 
 app = FastAPI(
     title="Simple CRUD API w/ SQL",
-    description="A simple CRUD API for managing tasks."
+    description="A simple CRUD API w/ SQL database for managing tasks."
 )
+
 '''
 Stage 0: Define the Task model and the SQLite database connection.
 '''
@@ -50,3 +51,49 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
 
+@app.get(
+    "/",
+    summary="Root endpoint",
+    description="Returns the name of the API along with available endpoints."
+)
+async def root():
+    return { "name": "Task API", "version": "2.0", "endpoints": ["/health", "/tasks"] }
+
+@app.get("/health")
+async def health_check():
+    return { "status": "ok" }
+
+'''
+Stage 1: Read from the database and implement the GET endpoints for reading tasks and a separate endpoint for reading a single task.
+'''
+
+@app.get(
+    "/tasks",
+    summary="Retrieve the list of tasks",
+    description="Retrieve the list of tasks. Returns an empty list if no tasks are found."
+)
+async def get_task(
+    session: SessionDep,
+) -> list[Task]:
+    tasks = session.exec(select(Task)).all()
+
+    return tasks
+
+@app.get(
+    "/tasks/{id}",
+    summary="Retrieve a specific task",
+    description="Retrieve a specific task by its ID."
+)
+async def get_task(
+    id: int,
+    session: SessionDep
+) -> Task:
+    task = session.exec(select(Task).where(Task.id == id)).first()
+
+    if not task:
+        return JSONResponse(
+            status_code=404, 
+            content={"error": f"Task {id} not found"}
+        )
+
+    return task
