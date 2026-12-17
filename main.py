@@ -75,6 +75,10 @@ async def health_check():
 class CreateTask(BaseModel):
     title: Optional[str] = None
 
+class UpdateTask(BaseModel):
+    title: Optional[str] = None
+    done: Optional[bool] = None
+
 '''
 Stage 1: Read from the database and implement the GET endpoints for reading tasks and a separate endpoint for reading a single task.
 '''
@@ -111,7 +115,7 @@ async def get_task(
     return task
 
 '''
-Stage 3: Implement the POST endpoint for creating a new task.
+Stage 2: Implement the POST endpoint for creating a new task.
 '''
 
 @app.post(
@@ -122,23 +126,88 @@ Stage 3: Implement the POST endpoint for creating a new task.
 )
 async def create_task(
     *, 
-    newTask: CreateTask,
+    new_task: CreateTask,
     session: SessionDep
 ) -> Task:
-    title = newTask.title.strip() if newTask.title else None
+    title = new_task.title.strip() if new_task.title else None
 
-    if not newTask.title:
+    if not new_task.title:
         return JSONResponse(
             status_code=400, 
             content={"error": "Title is required and cannot be empty"}
         )
 
-    new_Task = Task(
+    newTask = Task(
         title=title,
         done=False
     )
-    session.add(new_Task)
+    session.add(newTask)
     session.commit()
-    session.refresh(new_Task)
+    session.refresh(newTask)
 
-    return new_Task
+    return newTask
+
+'''
+Stage 3: Implement the PUT endpoint for updating an existing id's details or status and the DELETE endpoint for deleting a task by ID.
+'''
+
+@app.put(
+    "/tasks/{id}",
+    status_code=200,
+    summary="Update an existing task",
+    description="Update an existing task with the provided details."
+)
+async def update_task(
+    id: int, 
+    updated_task: UpdateTask,
+    session: SessionDep
+) -> Task:
+    task = session.get(Task, id)
+
+    if not task:
+        return JSONResponse(
+            status_code=404, 
+            content={"error": f"Task {id} not found"}
+        )
+
+    task_data = updated_task.model_dump(exclude_unset=True)
+
+    if isinstance(task_data.get("title"), str):
+        task_data["title"] = task_data["title"].strip()
+
+    has_valid_title = bool(task_data.get("title"))
+    has_valid_done = task_data.get("done") is not None
+
+    if not has_valid_title and not has_valid_done:
+        return JSONResponse(
+            status_code=400, 
+            content={"error": "Request body must include title and/or done"}
+        )
+    
+    task.sqlmodel_update(task_data)
+    session.add(task)
+    session.commit()
+    session.refresh(task)
+
+    return task
+
+@app.delete(
+    "/tasks/{id}",
+    status_code=204,
+    summary="Delete a task",
+    description="Delete a task by its ID."
+)
+async def delete_task(
+    id: int,
+    session: SessionDep
+):
+    task = session.get(Task, id)
+
+    if not task:
+        return JSONResponse(
+            status_code=404, 
+            content={"error": f"Task {id} not found"}
+        )
+
+    session.delete(task)
+    session.commit()
