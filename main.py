@@ -36,9 +36,18 @@ def create_db_and_tables():
             return
 
         tasks = [
-            Task(title="Eat breakfast", done=False),
-            Task(title="Feed dawgs", done=False),
-            Task(title="Game all day", done=False)
+            Task(
+                title="Eat breakfast", 
+                done=False
+            ),
+            Task(
+                title="Feed dawgs", 
+                done=False
+            ),
+            Task(
+                title="Game all day", 
+                done=False
+            )
         ]
         session.add_all(tasks)
         session.commit()
@@ -62,6 +71,9 @@ async def root():
 @app.get("/health")
 async def health_check():
     return { "status": "ok" }
+
+class CreateTask(BaseModel):
+    title: Optional[str] = None
 
 '''
 Stage 1: Read from the database and implement the GET endpoints for reading tasks and a separate endpoint for reading a single task.
@@ -97,3 +109,36 @@ async def get_task(
         )
 
     return task
+
+'''
+Stage 3: Implement the POST endpoint for creating a new task.
+'''
+
+@app.post(
+    "/tasks",
+    status_code=201,
+    summary="Create a new task",
+    description="Create a new task with the provided details."
+)
+async def create_task(
+    *, 
+    newTask: CreateTask,
+    session: SessionDep
+) -> Task:
+    title = newTask.title.strip() if newTask.title else None
+
+    if not newTask.title:
+        return JSONResponse(
+            status_code=400, 
+            content={"error": "Title is required and cannot be empty"}
+        )
+
+    new_Task = Task(
+        title=title,
+        done=False
+    )
+    session.add(new_Task)
+    session.commit()
+    session.refresh(new_Task)
+
+    return new_Task
