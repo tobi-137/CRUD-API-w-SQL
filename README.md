@@ -1,4 +1,4 @@
-# Task API
+# Task API w/ SQL Support
 
 A simple FastAPI CRUD API w/ SQL for managing tasks.
 

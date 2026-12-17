@@ -67,7 +67,7 @@ app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
     description="Returns the name of the API along with available endpoints."
 )
 async def root():
-    return { "name": "Task API", "version": "2.0", "endpoints": ["/health", "/tasks"] }
+    return { "name": "Task API", "version": "2.0", "endpoints": ["/health", "/tasks", "/stats", "/reset"] }
 
 @app.get("/health")
 async def health_check():
