@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from fastapi import FastAPI, Path, Depends
 from fastapi.responses import JSONResponse
 
-from sqlmodel import Field, Session, SQLModel, create_engine, select, col
+from sqlmodel import Field, Session, SQLModel, create_engine, select, col, text, delete
 
 app = FastAPI(
     title="Simple CRUD API w/ SQL",
@@ -26,6 +26,21 @@ sqlite_url = f"sqlite:///{sqlite_file_name}"
 connect_args = {"check_same_thread": False}
 engine = create_engine(sqlite_url, connect_args=connect_args)
 
+seed_tasks = [
+    Task(
+        title="Eat breakfast", 
+        done=False
+    ),
+    Task(
+        title="Feed dawgs", 
+        done=False
+    ),
+    Task(
+        title="Game all day", 
+        done=False
+    )
+]
+
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
 
@@ -34,22 +49,8 @@ def create_db_and_tables():
 
         if existing_tasks:
             return
-
-        tasks = [
-            Task(
-                title="Eat breakfast", 
-                done=False
-            ),
-            Task(
-                title="Feed dawgs", 
-                done=False
-            ),
-            Task(
-                title="Game all day", 
-                done=False
-            )
-        ]
-        session.add_all(tasks)
+        
+        session.add_all(seed_tasks)
         session.commit()
 
 def get_session():
@@ -226,3 +227,41 @@ async def delete_task(
 
     session.delete(task)
     session.commit()
+
+'''
+EXTRA: Implement an endpoint to retrieve statistics about tasks, including counts of completed and pending tasks.
+'''
+
+@app.get(
+        "/stats",
+        summary="Retrieve task statistics based on completion status",
+        description="Retrieve statistics about tasks, including counts of completed and pending tasks."
+)
+async def get_task_stats(session: SessionDep):
+    total_tasks = session.exec(text("SELECT COUNT(*) FROM task")).scalar()
+    completed_tasks = session.exec(text("SELECT COUNT(*) FROM task WHERE done = TRUE")).scalar()
+    pending_tasks = session.exec(text("SELECT COUNT(*) FROM task WHERE done = FALSE")).scalar()
+
+    return {
+        "total": total_tasks,
+        "done": completed_tasks,
+        "open": pending_tasks
+    }
+
+'''
+EXTRA: Implement an endpoint to reset the task list.
+'''
+
+@app.post(
+        "/reset",
+        summary="Reset the task list to its initial state",
+        description="Reset the task list to its initial state with predefined tasks."
+)
+async def reset_tasks(session: SessionDep):
+    session.exec(delete(Task))
+    session.commit()
+    session.add_all(seed_tasks)
+    session.commit()
+    for task in seed_tasks:
+        session.refresh(task)
+    return seed_tasks

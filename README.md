@@ -187,6 +187,43 @@ Empty body — success, nothing to return.
 curl -X DELETE http://localhost:8000/tasks/1
 ```
 
+### `GET /stats`
+
+Returns computed counts for the current task list.
+
+**Response**
+
+```json
+{ "total": 7, "done": 3, "open": 4 }
+```
+
+**Example**
+
+```bash
+curl http://localhost:8000/stats
+```
+
+### `POST /reset`
+
+Restores the three seed example tasks. Useful for demos and testing.
+
+**Response (200)**
+
+```json
+[
+  { "id": 1, "title": "Eat breakfast", "done": false },
+  { "id": 2, "title": "Feed dawgs", "done": true },
+  { "id": 3, "title": "Game all day", "done": false }
+]
+```
+
+**Example**
+
+```bash
+curl -X POST http://localhost:8000/reset
+```
+
+
 ### SQL Query Observation
 
 Everything is still saved since the `.db` file is persistent and the queries run in the `sqlite3` terminal are instant.
